@@ -496,8 +496,7 @@ function analyzeRsm() {
     S.rsm.factors = d.names.map((n, j) => ({ name: n, center: sig(d.c[j], 6), half: sig(d.h[j], 6) }));
     S.rsm.runOf = d.runOf;
     renderRsmDesign();
-    const sn = d.names.map(short); const uniq = new Set(sn).size === sn.length;
-    const names = uniq ? sn : d.names.map((_, j) => 'x' + (j + 1));
+    const names = d.names.map((_, j) => 'x' + (j + 1)); // biến mã hoá, tách biệt với tên đơn vị thực
     const fits = d.resp.map(r => {
       const keep = r.y.map((v, i) => isFinite(v) ? i : -1).filter(i => i >= 0);
       if (keep.length < D.terms(d.names.length).length + 1) throw new Error(`Đáp ứng "${r.name}" chỉ có ${keep.length} số đo — chưa đủ để khớp mô hình bậc hai.`);
@@ -530,7 +529,7 @@ function eqText(terms, b, names, digits = 4) {
 }
 function renderRsmRes() {
   const { d, fits, names, best, R } = RS, k = names.length, F = fits[S.rsm.view] || fits[0], f = F.fit;
-  const legend = d.names.map((n, j) => `${names[j]} = (${n.replace(/\s*\(.*\)/, '')} − ${sig(d.c[j])}) / ${sig(d.h[j])}`).join('; ');
+  const legend = 'Biến mã hoá: ' + d.names.map((n, j) => `${names[j]} = (${n.replace(/\s*\(.*\)/, '')} − ${sig(d.c[j])}) / ${sig(d.h[j])}`).join('; ');
   const realB = D.toReal(k, D.terms(k), f.full, d.c, d.h);
   const cv = f.canon, xsIn = cv.xs && cv.xs.every(v => Math.abs(v) <= d.alpha + 1e-9);
   const pass = [f.pF < 0.05, !(f.lof.p < 0.05), f.R2adj - f.R2pred < 0.2];
