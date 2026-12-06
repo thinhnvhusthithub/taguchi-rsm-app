@@ -81,6 +81,7 @@ js/stats.js           lõi tính toán (dùng được trong Node)
 js/app.js             logic giao diện, biểu đồ SVG/canvas, CSV
 data/                 CSV mẫu
 docs/HUONG_DAN.md     hướng dẫn chi tiết cho nghiên cứu sinh
+docs/Huong_dan_su_dung_Taguchi_RSM_WebApp.docx   hướng dẫn Word từ A đến Z (có hình minh hoạ)
 tests/                kiểm thử + số liệu tham chiếu từ numpy
 ```
 
