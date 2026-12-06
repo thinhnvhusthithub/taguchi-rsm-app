@@ -44,8 +44,8 @@ git remote add origin https://github.com/<tài-khoản>/taguchi-rsm-app.git
 git push -u origin main
 ```
 
-3. Trên GitHub, vào **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-4. Workflow `.github/workflows/pages.yml` chạy kiểm thử rồi xuất bản trang. Sau vài phút, ứng dụng có tại `https://<tài-khoản>.github.io/taguchi-rsm-app/`.
+3. Trên GitHub, vào **Settings → Pages → Source: Deploy from a branch**, chọn **main** và **/ (root)**, bấm **Save**.
+4. Workflow `.github/workflows/pages.yml` tự chạy kiểm thử mỗi lần đẩy mã. Sau vài phút, ứng dụng có tại `https://<tài-khoản>.github.io/taguchi-rsm-app/`.
 
 ## Định dạng CSV
 
