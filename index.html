@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taguchi → RSM</title>
+<meta name="description" content="Ứng dụng web tích hợp Taguchi (sàng lọc) và RSM (tinh chỉnh) cho nghiên cứu sinh: thiết kế thí nghiệm, CSV mẫu, phân tích tự động, đồ thị và kết quả cuối.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700&family=Red+Hat+Text:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>Taguchi sàng lọc, RSM tinh chỉnh</h1>
+        <p>Thiết kế thí nghiệm → tải CSV mẫu → đi đo → nhập CSV → ứng dụng tự tính S/N, ANOVA, mô hình bậc hai, đồ thị và điểm tối ưu.</p>
+      </div>
+      <div class="fig funnel" id="funnel" role="img" aria-label="Phễu: các yếu tố ban đầu, yếu tố giữ lại cho RSM và điểm tối ưu"></div>
+    </div>
+    <nav class="tabs" aria-label="Các giai đoạn">
+      <a href="#huong-dan">Hướng dẫn</a>
+      <a href="#taguchi">Giai đoạn 1 · Taguchi</a>
+      <a href="#rsm">Giai đoạn 2 · RSM</a>
+      <a href="#ket-qua">Kết quả cuối</a>
+    </nav>
+  </div>
+</header>
+
+<main class="band">
+<div class="wrap">
+  <div class="note sample no-print" id="sampleNote" hidden>
+    <span>Đang hiển thị <b>dữ liệu mẫu minh hoạ</b> (tiện CNC thép C45: Taguchi L9 → CCD 2 yếu tố). Số liệu được mô phỏng, không phải đo thật.</span>
+    <span class="row" style="margin:0"><button id="btnNew" class="pri">Bắt đầu dự án mới</button><button id="btnSample">Nạp lại dữ liệu mẫu</button></span>
+  </div>
+
+  <!-- ============ HƯỚNG DẪN ============ -->
+  <section class="view" id="v-huong-dan">
+    <div class="guide">
+      <div>
+        <h2>23 bước nhỏ để có một bộ thí nghiệm đúng và đủ</h2>
+        <p class="mute">Đánh dấu từng bước khi xong; trình duyệt sẽ nhớ trên máy này. Bản đầy đủ có giải thích nằm trong <a href="docs/HUONG_DAN.md">docs/HUONG_DAN.md</a>.</p>
+        <div id="guideList"></div>
+        <h3>Quy tắc cho tệp CSV</h3>
+        <div class="scroll"><table class="stack">
+          <thead><tr><th>Quy tắc</th><th>Vì sao</th></tr></thead>
+          <tbody>
+            <tr><td>Giữ nguyên dòng đầu bắt đầu bằng <code>#</code> và dòng tiêu đề cột.</td><td>Dòng <code>#</code> chứa thông tin thiết kế (loại S/N, tâm và bước của yếu tố).</td></tr>
+            <tr><td>Chỉ điền các cột <code>Y1, Y2…</code> (Taguchi) hoặc <code>Y_…</code> (RSM).</td><td>Các cột khác là thiết kế; sửa sẽ làm sai phân tích.</td></tr>
+            <tr><td>RSM: nếu máy không chỉnh được đúng giá trị, sửa cột giá trị thực thành giá trị đã dùng.</td><td>Ứng dụng mã hoá lại từ giá trị thực, nên mô hình vẫn đúng.</td></tr>
+            <tr><td>Excel tiếng Việt lưu dấu <code>;</code> và dấu thập phân <code>,</code> — vẫn nhập được.</td><td>Ứng dụng tự nhận dạng dấu phân cách.</td></tr>
+            <tr><td>Lưu dạng “CSV UTF-8”. Không để ô đo trống.</td><td>Giữ đúng ký tự µ, ε và không mất số liệu.</td></tr>
+            <tr><td>Thêm đáp ứng RSM: chèn cột mới tên <code>Y_Tên (đơn vị)</code>.</td><td>Mỗi cột <code>Y_</code> được khớp một mô hình riêng.</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+      <aside>
+        <div class="step">
+          <h3 style="margin-top:0">Lưu đồ nghiên cứu</h3>
+          <div id="flow"></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ============ TAGUCHI ============ -->
+  <section class="view" id="v-taguchi">
+    <div class="step">
+      <header><span class="num">1.1</span><h2>Khai báo đáp ứng và yếu tố</h2></header>
+      <div class="row">
+        <div><label for="tgResp">Đáp ứng (tên + đơn vị)</label><input id="tgResp"></div>
+        <div><label for="tgType">Loại chất lượng (tỉ số S/N)</label>
+          <select id="tgType"><option value="SB">Nhỏ hơn tốt hơn (Ra, mòn, lực)</option><option value="LB">Lớn hơn tốt hơn (độ bền, MRR)</option><option value="NB">Danh nghĩa tốt nhất (kích thước)</option></select></div>
+        <div style="flex:0 1 9em"><label for="tgReps">Số lần lặp</label><input id="tgReps" type="number" min="1" max="10"></div>
+      </div>
+      <div class="scroll"><table class="ftab"><thead><tr><th>Yếu tố (tên + đơn vị)</th><th>Kiểu</th><th>Số mức</th><th>Giá trị các mức</th><th></th></tr></thead><tbody id="tgFactors"></tbody></table></div>
+      <div class="row"><button id="tgAdd">+ Thêm yếu tố</button><span id="tgArray" class="mute"></span></div>
+      <p class="small mute">Liên tục: chỉnh được giá trị bất kỳ (tốc độ, lượng chạy dao) — có thể đưa sang RSM. Rời rạc: chỉ có vài lựa chọn (loại dao, bán kính mũi dao tiêu chuẩn) — cố định ở mức tốt nhất sau Taguchi.</p>
+    </div>
+
+    <div class="step">
+      <header><span class="num">1.2</span><h2>Bảng thí nghiệm và CSV mẫu</h2></header>
+      <p>Chạy <b>theo cột “Thứ tự chạy”</b> (đã ngẫu nhiên hoá), mỗi dòng cài đặt lại máy từ đầu. Ghi kết quả đo vào Y1…Yn.</p>
+      <div class="scroll" id="tgDesign"></div>
+      <div class="row no-print"><button class="pri" id="tgDl">Tải CSV mẫu</button><button id="tgCopy">Sao chép CSV</button><button id="tgShuffle">Ngẫu nhiên hoá lại thứ tự</button></div>
+    </div>
+
+    <div class="step">
+      <header><span class="num">1.3</span><h2>Nhập dữ liệu đo</h2></header>
+      <div class="drop" id="tgDrop"><p style="margin:0 auto 8px">Kéo thả tệp CSV vào đây, hoặc</p><input type="file" id="tgFile" accept=".csv,.txt,text/csv" style="max-width:320px;margin:auto"></div>
+      <details><summary>Dán nội dung CSV</summary><textarea id="tgPaste" placeholder="Dán CSV đã điền số liệu…"></textarea><div class="row"><button id="tgPasteGo">Phân tích nội dung đã dán</button></div></details>
+      <p id="tgMsg" class="small"></p>
+    </div>
+
+    <div class="step" id="tgRes"></div>
+  </section>
+
+  <!-- ============ RSM ============ -->
+  <section class="view" id="v-rsm">
+    <div class="step">
+      <header><span class="num">2.1</span><h2>Yếu tố, miền khảo sát và đáp ứng</h2></header>
+      <p class="mute small" id="rsmFrom"></p>
+      <div class="scroll"><table class="ftab"><thead><tr><th>Yếu tố liên tục</th><th class="n">Tâm (mã 0)</th><th class="n">Bước h (mã ±1)</th><th class="n">−α … +α (giá trị thực)</th><th></th></tr></thead><tbody id="rsmFactors"></tbody></table></div>
+      <div class="row"><button id="rsmAdd">+ Thêm yếu tố</button></div>
+      <div class="row">
+        <div><label for="rsmDesign">Thiết kế</label><select id="rsmDesign"><option value="rot">CCD xoay (rotatable)</option><option value="face">CCD tâm mặt (α = 1)</option><option value="bbd">Box–Behnken (3–5 yếu tố)</option></select></div>
+        <div style="flex:0 1 9em"><label for="rsmN0">Số điểm tâm</label><input id="rsmN0" type="number" min="2" max="10"></div>
+        <div><label for="rsmFixed">Yếu tố giữ cố định</label><input id="rsmFixed"></div>
+      </div>
+      <h3>Đáp ứng và mục tiêu</h3>
+      <div class="scroll"><table class="ftab"><thead><tr><th>Đáp ứng (tên + đơn vị)</th><th>Mục tiêu</th><th class="n">Giới hạn dưới</th><th class="n">Giới hạn trên</th><th class="n">Đích</th><th></th></tr></thead><tbody id="rsmResp"></tbody></table></div>
+      <div class="row"><button id="rsmAddResp">+ Thêm đáp ứng</button></div>
+      <p class="small mute">Giới hạn dùng cho hàm mong muốn: “Nhỏ nhất” = tốt hoàn toàn khi ≤ giới hạn dưới, không chấp nhận khi ≥ giới hạn trên; “Lớn nhất” ngược lại; “Đích” = tốt nhất tại giá trị đích. Để trống sẽ lấy theo dữ liệu đo.</p>
+    </div>
+
+    <div class="step">
+      <header><span class="num">2.2</span><h2>Bảng thí nghiệm RSM và CSV mẫu</h2></header>
+      <p id="rsmInfo"></p>
+      <div class="scroll" id="rsmDesignTbl"></div>
+      <div class="row no-print"><button class="pri" id="rsmDl">Tải CSV mẫu</button><button id="rsmCopy">Sao chép CSV</button><button id="rsmShuffle">Ngẫu nhiên hoá lại thứ tự</button></div>
+    </div>
+
+    <div class="step">
+      <header><span class="num">2.3</span><h2>Nhập dữ liệu đo</h2></header>
+      <div class="drop" id="rsmDrop"><p style="margin:0 auto 8px">Kéo thả tệp CSV vào đây, hoặc</p><input type="file" id="rsmFile" accept=".csv,.txt,text/csv" style="max-width:320px;margin:auto"></div>
+      <details><summary>Dán nội dung CSV</summary><textarea id="rsmPaste"></textarea><div class="row"><button id="rsmPasteGo">Phân tích nội dung đã dán</button></div></details>
+      <div class="row"><label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="rsmReduce" style="width:22px;min-height:0"> Rút gọn mô hình (loại số hạng p &gt; 0,10, giữ tính phân cấp)</label></div>
+      <p id="rsmMsg" class="small"></p>
+    </div>
+
+    <div id="rsmRes"></div>
+  </section>
+
+  <!-- ============ KẾT QUẢ ============ -->
+  <section class="view" id="v-ket-qua">
+    <div id="final"></div>
+  </section>
+</div>
+</main>
+
+<footer class="band"><div class="wrap">
+  Mã nguồn mở, chạy hoàn toàn trong trình duyệt — dữ liệu không rời máy của bạn. Kiểm thử lõi tính toán: <code>node tests/test_stats.js</code>.
+  Tài liệu: Mitra (2011) về Taguchi; Myers, Khuri &amp; Carter (1989) và Myers &amp; Montgomery về RSM.
+</div></footer>
+<div class="toast" id="toast" role="status"></div>
+<script src="js/stats.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
